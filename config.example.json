@@ -1,0 +1,66 @@
+{
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8080,
+    "read_timeout_sec": 75,
+    "write_timeout_sec": 120
+  },
+  "data": {
+    "dir": "data"
+  },
+  "database": {
+    "path": "data/openbase.db"
+  },
+  "storage": {
+    "dir": "data/storage",
+    "max_upload_mb": 100
+  },
+  "jwt": {
+    "secret": "GENERATED_ON_FIRST_START_KEEP_PRIVATE",
+    "access_ttl_min": 60,
+    "refresh_ttl_hours": 720
+  },
+  "api": {
+    "rate_limit_rps": 200,
+    "rate_limit_burst": 400,
+    "request_log_days": 7,
+    "cors_origins": []
+  },
+  "mqtt": {
+    "enabled": false,
+    "mode": "builtin",
+    "host": "0.0.0.0",
+    "port": 1883,
+    "url": "",
+    "username": "",
+    "password": "",
+    "prefix": "openbase",
+    "keep_alive_sec": 60
+  },
+  "logging": {
+    "level": "info",
+    "file": "data/logs/openbase.log",
+    "max_mb": 10,
+    "keep_files": 3,
+    "retention_days": 14
+  },
+  "backup": {
+    "dir": "data/backups",
+    "auto": false,
+    "interval_hours": 24,
+    "keep": 10
+  },
+  "iot": {
+    "heartbeat_timeout_sec": 60,
+    "telemetry_retention_days": 90,
+    "command_timeout_sec": 60
+  },
+  "smtp": {
+    "enabled": false,
+    "host": "",
+    "port": 587,
+    "username": "",
+    "password": "",
+    "from": ""
+  }
+}

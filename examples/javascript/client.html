@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenBase JavaScript client — live demo</title>
+  <style>
+    body { font-family: ui-sans-serif, system-ui, sans-serif; background: #1c1c1c; color: #ededed;
+           max-width: 720px; margin: 40px auto; padding: 0 20px; line-height: 1.6; }
+    h1 { font-size: 20px; } a { color: #3ecf8e; }
+    pre { background: #141414; border: 1px solid #2e2e2e; border-radius: 8px; padding: 12px;
+          overflow-x: auto; font-size: 12px; }
+    input { background: #1a1a1a; border: 1px solid #333; color: #ededed; border-radius: 6px;
+            padding: 8px 10px; margin: 4px 4px 4px 0; }
+    button { background: #3ecf8e; border: none; color: #0a1510; font-weight: 600; border-radius: 6px;
+             padding: 8px 14px; cursor: pointer; }
+    .log { background: #141414; border: 1px solid #2e2e2e; border-radius: 8px; padding: 12px;
+           font-family: ui-monospace, monospace; font-size: 12px; max-height: 300px; overflow-y: auto; }
+    .hint { color: #8a8f98; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <h1>OpenBase JavaScript client demo</h1>
+  <p class="hint">
+    Point this page at your OpenBase server. Adjust the host below (leave empty if you
+    serve this page from OpenBase itself — then no CORS configuration is needed).
+  </p>
+
+  <p>
+    host <input id="host" value="" placeholder="http://localhost:8080">
+    table <input id="table" value="sensors">
+  </p>
+  <button id="run">Run demo</button>
+  <p class="hint">Creates a row, reads it back, updates it and subscribes to realtime changes.</p>
+
+  <div class="log" id="log"></div>
+
+  <script src="openbase.js"></script>
+  <script>
+    const logEl = document.getElementById('log');
+    function log(msg, color) {
+      const div = document.createElement('div');
+      div.textContent = msg;
+      if (color) div.style.color = color;
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    document.getElementById('run').onclick = async () => {
+      const host = document.getElementById('host').value.trim();
+      const table = document.getElementById('table').value.trim() || 'sensors';
+      const ob = new OpenBase({ host });
+
+      try {
+        log('health…');
+        const health = await (await fetch((host || '') + '/health')).json();
+        log('connected: OpenBase v' + health.version, '#3ecf8e');
+
+        // realtime first — watch our own changes stream in
+        const unsub = ob.subscribe('table:' + table, (msg) => {
+          log('REALTIME ' + msg.event + ': ' + JSON.stringify(msg.data), '#4ba8ff');
+        });
+
+        // insert / select / update / delete through the generated API
+        // (the table needs a policy that allows your role — see README)
+        const { records } = await ob.select(table, { limit: 3, order: 'id.desc' });
+        log('select: ' + JSON.stringify(records));
+
+        try {
+          const created = await ob.insert(table, { name: 'js-client', temperature: 21.5 });
+          log('insert: ' + JSON.stringify(created), '#3ecf8e');
+          if (created.id) {
+            const updated = await ob.update(table, created.id, { temperature: 25 });
+            log('update: ' + JSON.stringify(updated));
+          }
+        } catch (e) {
+          log('insert failed (no create policy for anonymous): ' + e.message, '#f7b955');
+        }
+
+        log('waiting for realtime events… try inserting a row from the dashboard');
+        setTimeout(() => unsub(), 60000);
+      } catch (e) {
+        log('ERROR: ' + e.message, '#f87171');
+      }
+    };
+  </script>
+</body>
+</html>
